@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -15,10 +15,21 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#C1121F",
+};
+
 export const metadata: Metadata = {
   title: "Eulim Secret Santa | CHRIST University Delhi NCR",
   description:
     "Join Eulim Science Club's Secret Santa exchange — get matched, chat anonymously with your Secret Santa and your giftee, and celebrate Christmas together.",
+  appleWebApp: {
+    capable: true,
+    title: "Secret Santa",
+    statusBarStyle: "default",
+  },
 };
 
 export default function RootLayout({
