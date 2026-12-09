@@ -1,28 +1,26 @@
 @import "tailwindcss";
 
 :root {
-  /* Festive Academic Palette — Canvas & Surfaces */
-  --bg-canvas: #FFFDF9;
+  /* Snow White & Santa Red Palette */
+  --bg-canvas: #FFFFFF;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F7F3EB;
-  --border-warm: #EFE6DD;
-  --border-strong: #DFD2C5;
+  --bg-subtle: #FFF7F7;
+  --bg-blush: #FFF0F1;
+  --border-warm: #F2DCDC;
+  --border-strong: #E6C5C7;
 
-  /* Brand & Festive Accents */
+  /* Santa Crimson & Warm Accents */
   --brand-crimson: #C1121F;
+  --brand-crimson-bright: #D62828;
   --brand-crimson-hover: #9B0E18;
   --brand-evergreen: #1B4332;
-  --brand-evergreen-soft: #2D5A45;
   --brand-gold: #C59B27;
-  --brand-gold-warm: #D4A373;
-  --brand-gold-ink: #85630D;
-  --brand-frost-bg: #E0F2FE;
-  --brand-frost-accent: #0284C7;
+  --brand-gold-soft: #FBF4DC;
 
   /* Typography Ink */
-  --ink-primary: #1B4332;
-  --ink-dark: #1E2420;
-  --ink-muted: #5C635E;
+  --ink-primary: #1F1A1B;
+  --ink-dark: #221D1E;
+  --ink-muted: #665B5D;
 
   /* Airbnb Structural Radii & Elevation Tokens */
   --radius-sm: 8px;
@@ -31,9 +29,9 @@
   --radius-pill: 9999px;
 
   --shadow-flat: none;
-  --shadow-pill: 0 1px 2px rgba(27, 67, 50, 0.08), 0 4px 12px rgba(27, 67, 50, 0.06);
-  --shadow-elevated: 0 6px 20px rgba(27, 67, 50, 0.06);
-  --shadow-modal: 0 16px 48px rgba(27, 67, 50, 0.14);
+  --shadow-pill: 0 2px 6px rgba(193, 18, 31, 0.07), 0 4px 14px rgba(34, 29, 30, 0.05);
+  --shadow-elevated: 0 8px 24px rgba(193, 18, 31, 0.06);
+  --shadow-modal: 0 18px 48px rgba(34, 29, 30, 0.14);
 }
 
 @theme inline {
@@ -44,11 +42,7 @@
   --color-border-warm: var(--border-warm);
   --color-crimson: var(--brand-crimson);
   --color-crimson-hover: var(--brand-crimson-hover);
-  --color-evergreen: var(--brand-evergreen);
   --color-gold: var(--brand-gold);
-  --color-gold-warm: var(--brand-gold-warm);
-  --color-frost: var(--brand-frost-bg);
-  --color-frost-accent: var(--brand-frost-accent);
   --color-muted: var(--ink-muted);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -74,11 +68,12 @@ h1, h2, h3, h4, .font-display {
   font-family: var(--font-display);
 }
 
-/* Hide scrollbars cleanly for Airbnb horizontal category strip */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+.candy-cane-strip {
+  background: repeating-linear-gradient(
+    -45deg,
+    #C1121F,
+    #C1121F 10px,
+    #FFFFFF 10px,
+    #FFFFFF 20px
+  );
 }

@@ -1,31 +1,28 @@
 "use client";
 
-import React, { useMemo, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  GIFT_IDEAS,
-  type BudgetOption,
-  type DateOption,
-  type GiftCategoryId,
-  type GiftExperienceItem,
+  GIFTEE_AUTO_REPLIES,
+  INITIAL_MY_GIFTEE_CHAT,
+  INITIAL_MY_SANTA_CHAT,
+  SANTA_AUTO_REPLIES,
+  type ChatMessage,
+  type GiftStatus,
   type SecretSantaRegistration,
-  type SectionTargetId,
-  type WingOption,
 } from "@/data/eventData";
-import { CampusHighlights } from "./CampusHighlights";
-import { CategoryStrip } from "./CategoryStrip";
-import { DetailModal } from "./DetailModal";
-import { EventRulesTimeline } from "./EventRulesTimeline";
+import { DecorativeRules } from "./DecorativeRules";
 import { Footer } from "./Footer";
-import { GiftExperienceGrid } from "./GiftExperienceGrid";
 import { HeroDrawSimulator } from "./HeroDrawSimulator";
 import { Navbar } from "./Navbar";
 import { RegistrationModal } from "./RegistrationModal";
+import { SecretSantaHub } from "./SecretSantaHub";
 import { SnowfallOverlay } from "./SnowfallOverlay";
-import { WishlistDrawer } from "./WishlistDrawer";
 
-const WISHLIST_STORAGE_KEY = "eulim-santa-wishlist-2026";
-const REGISTRATION_STORAGE_KEY = "eulim-santa-registration-2026";
-const SNOW_STORAGE_KEY = "eulim-santa-snow-2026";
+const REGISTRATION_KEY = "eulim-santa-pass-v2";
+const MY_SANTA_CHAT_KEY = "eulim-my-santa-chat-v2";
+const MY_GIFTEE_CHAT_KEY = "eulim-my-giftee-chat-v2";
+const GIFT_STATUS_KEY = "eulim-giftee-status-v2";
+const SNOW_KEY = "eulim-snow-v2";
 const LOCAL_STORAGE_EVENT = "eulim-local-storage-change";
 
 function subscribeStorage(callback: () => void) {
@@ -66,37 +63,32 @@ function useStoredString(key: string, serverDefault: string | null) {
   );
 }
 
+function formatTime(): string {
+  return new Date().toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function SecretSantaApp() {
-  const [activeCategory, setActiveCategory] = useState<GiftCategoryId>("all");
-  const [activeSection, setActiveSection] = useState<SectionTargetId | null>(
-    null
-  );
-  const [selectedWing, setSelectedWing] = useState<WingOption>("All Wings");
-  const [selectedDate, setSelectedDate] = useState<DateOption>("Dec 2026");
-  const [selectedBudget, setSelectedBudget] =
-    useState<BudgetOption>("₹200 – ₹500");
+  const registrationRaw = useStoredString(REGISTRATION_KEY, null);
+  const santaChatRaw = useStoredString(MY_SANTA_CHAT_KEY, null);
+  const gifteeChatRaw = useStoredString(MY_GIFTEE_CHAT_KEY, null);
+  const giftStatusRaw = useStoredString(GIFT_STATUS_KEY, "Picking Idea");
+  const snowRaw = useStoredString(SNOW_KEY, "true");
 
-  const wishlistRaw = useStoredString(WISHLIST_STORAGE_KEY, "[]");
-  const registrationRaw = useStoredString(REGISTRATION_STORAGE_KEY, null);
-  const snowRaw = useStoredString(SNOW_STORAGE_KEY, "true");
+  const [isRegistrationOpen, setIsRegistrationOpen] = useState(false);
+  const [santaTyping, setSantaTyping] = useState(false);
+  const [gifteeTyping, setGifteeTyping] = useState(false);
 
-  const [selectedItem, setSelectedItem] = useState<GiftExperienceItem | null>(
-    null
-  );
-  const [isWishlistOpen, setIsWishlistOpen] = useState<boolean>(false);
-  const [isRegistrationOpen, setIsRegistrationOpen] = useState<boolean>(false);
+  const timersRef = useRef<number[]>([]);
 
-  const wishlistIds = useMemo<string[]>(() => {
-    if (!wishlistRaw) return [];
-    try {
-      const parsed = JSON.parse(wishlistRaw);
-      return Array.isArray(parsed)
-        ? parsed.filter((x): x is string => typeof x === "string")
-        : [];
-    } catch {
-      return [];
-    }
-  }, [wishlistRaw]);
+  useEffect(() => {
+    const activeTimers = timersRef.current;
+    return () => {
+      activeTimers.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
 
   const registration = useMemo<SecretSantaRegistration | null>(() => {
     if (!registrationRaw) return null;
@@ -108,194 +100,169 @@ export function SecretSantaApp() {
     }
   }, [registrationRaw]);
 
+  const mySantaMessages = useMemo<ChatMessage[]>(() => {
+    if (!santaChatRaw) return INITIAL_MY_SANTA_CHAT;
+    try {
+      const parsed = JSON.parse(santaChatRaw);
+      return Array.isArray(parsed) && parsed.length > 0
+        ? parsed
+        : INITIAL_MY_SANTA_CHAT;
+    } catch {
+      return INITIAL_MY_SANTA_CHAT;
+    }
+  }, [santaChatRaw]);
+
+  const myGifteeMessages = useMemo<ChatMessage[]>(() => {
+    if (!gifteeChatRaw) return INITIAL_MY_GIFTEE_CHAT;
+    try {
+      const parsed = JSON.parse(gifteeChatRaw);
+      return Array.isArray(parsed) && parsed.length > 0
+        ? parsed
+        : INITIAL_MY_GIFTEE_CHAT;
+    } catch {
+      return INITIAL_MY_GIFTEE_CHAT;
+    }
+  }, [gifteeChatRaw]);
+
+  const giftStatus: GiftStatus =
+    giftStatusRaw === "Wrapped" || giftStatusRaw === "Ready to Gift"
+      ? giftStatusRaw
+      : "Picking Idea";
+
   const snowEnabled = snowRaw === null ? true : snowRaw === "true";
 
-  const toggleWishlist = (id: string) => {
-    const next = wishlistIds.includes(id)
-      ? wishlistIds.filter((item) => item !== id)
-      : [...wishlistIds, id];
-    writeStorageRaw(WISHLIST_STORAGE_KEY, JSON.stringify(next));
+  const jumpTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
   };
 
   const handleSaveRegistration = (reg: SecretSantaRegistration) => {
-    writeStorageRaw(REGISTRATION_STORAGE_KEY, JSON.stringify(reg));
+    writeStorageRaw(REGISTRATION_KEY, JSON.stringify(reg));
   };
 
   const handleResetRegistration = () => {
-    writeStorageRaw(REGISTRATION_STORAGE_KEY, null);
+    writeStorageRaw(REGISTRATION_KEY, null);
   };
 
-  const handleToggleSnow = () => {
-    writeStorageRaw(SNOW_STORAGE_KEY, String(!snowEnabled));
+  const handleSendMySantaMessage = (text: string) => {
+    const outgoing: ChatMessage = {
+      id: `me-santa-${Date.now()}`,
+      sender: "me",
+      text,
+      timestamp: formatTime(),
+    };
+    const updated = [...mySantaMessages, outgoing];
+    writeStorageRaw(MY_SANTA_CHAT_KEY, JSON.stringify(updated));
+
+    setSantaTyping(true);
+    const replyIndex = updated.filter((m) => m.sender === "me").length - 1;
+    const timerId = window.setTimeout(() => {
+      const reply: ChatMessage = {
+        id: `them-santa-${Date.now()}`,
+        sender: "them",
+        text: SANTA_AUTO_REPLIES[replyIndex % SANTA_AUTO_REPLIES.length],
+        timestamp: formatTime(),
+      };
+      const latestRaw = readStorageRaw(MY_SANTA_CHAT_KEY);
+      const latest = latestRaw
+        ? (JSON.parse(latestRaw) as ChatMessage[])
+        : updated;
+      writeStorageRaw(MY_SANTA_CHAT_KEY, JSON.stringify([...latest, reply]));
+      setSantaTyping(false);
+    }, 850);
+    timersRef.current.push(timerId);
   };
 
-  const scrollToElement = (id: string) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+  const handleSendMyGifteeMessage = (text: string) => {
+    const outgoing: ChatMessage = {
+      id: `me-giftee-${Date.now()}`,
+      sender: "me",
+      text,
+      timestamp: formatTime(),
+    };
+    const updated = [...myGifteeMessages, outgoing];
+    writeStorageRaw(MY_GIFTEE_CHAT_KEY, JSON.stringify(updated));
+
+    setGifteeTyping(true);
+    const replyIndex = updated.filter((m) => m.sender === "me").length - 1;
+    const timerId = window.setTimeout(() => {
+      const reply: ChatMessage = {
+        id: `them-giftee-${Date.now()}`,
+        sender: "them",
+        text: GIFTEE_AUTO_REPLIES[replyIndex % GIFTEE_AUTO_REPLIES.length],
+        timestamp: formatTime(),
+      };
+      const latestRaw = readStorageRaw(MY_GIFTEE_CHAT_KEY);
+      const latest = latestRaw
+        ? (JSON.parse(latestRaw) as ChatMessage[])
+        : updated;
+      writeStorageRaw(MY_GIFTEE_CHAT_KEY, JSON.stringify([...latest, reply]));
+      setGifteeTyping(false);
+    }, 850);
+    timersRef.current.push(timerId);
   };
 
-  const handleSelectCategory = (category: GiftCategoryId) => {
-    setActiveSection(null);
-    setActiveCategory(category);
-    scrollToElement("gift-grid");
+  const handleResetChats = () => {
+    writeStorageRaw(MY_SANTA_CHAT_KEY, null);
+    writeStorageRaw(MY_GIFTEE_CHAT_KEY, null);
+    setSantaTyping(false);
+    setGifteeTyping(false);
   };
-
-  const handleJumpToSection = (sectionId: SectionTargetId) => {
-    setActiveSection(sectionId);
-    scrollToElement(sectionId);
-  };
-
-  const resetAllFilters = () => {
-    setActiveSection(null);
-    setActiveCategory("all");
-    setSelectedWing("All Wings");
-    setSelectedDate("Dec 2026");
-    setSelectedBudget("₹200 – ₹500");
-  };
-
-  const hasActiveFilters =
-    activeCategory !== "all" ||
-    selectedWing !== "All Wings" ||
-    selectedDate !== "Dec 2026" ||
-    selectedBudget !== "₹200 – ₹500";
-
-  const filteredItems = useMemo(() => {
-    return GIFT_IDEAS.filter((item) => {
-      if (activeCategory !== "all" && item.category !== activeCategory) {
-        return false;
-      }
-
-      if (selectedWing !== "All Wings" && !item.wings.includes(selectedWing)) {
-        return false;
-      }
-
-      if (
-        selectedDate !== "Dec 2026" &&
-        item.dateWindow !== "Both Dates" &&
-        item.dateWindow !== selectedDate
-      ) {
-        return false;
-      }
-
-      if (selectedBudget !== "₹200 – ₹500") {
-        if (selectedBudget === "Under ₹250" && item.minPrice > 250) {
-          return false;
-        }
-        if (
-          selectedBudget === "₹250 – ₹400" &&
-          (item.maxPrice < 250 || item.minPrice > 400)
-        ) {
-          return false;
-        }
-        if (selectedBudget === "₹400 – ₹500" && item.maxPrice < 400) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [activeCategory, selectedWing, selectedDate, selectedBudget]);
-
-  const savedItems = useMemo(
-    () => GIFT_IDEAS.filter((item) => wishlistIds.includes(item.id)),
-    [wishlistIds]
-  );
-
-  const activeFilterSummary = useMemo(() => {
-    const parts: string[] = [];
-    if (selectedWing !== "All Wings") parts.push(selectedWing);
-    if (selectedDate !== "Dec 2026") parts.push(selectedDate);
-    if (selectedBudget !== "₹200 – ₹500") parts.push(selectedBudget);
-    return parts.length > 0
-      ? `Showing ${parts.join(" • ")}`
-      : "Thoughtful ₹180–₹495 gifts students actually love";
-  }, [selectedWing, selectedDate, selectedBudget]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FFFDF9]">
+    <div className="flex min-h-screen flex-col bg-white">
       <SnowfallOverlay enabled={snowEnabled} />
 
       <Navbar
-        selectedWing={selectedWing}
-        onSelectWing={setSelectedWing}
-        selectedDate={selectedDate}
-        onSelectDate={setSelectedDate}
-        selectedBudget={selectedBudget}
-        onSelectBudget={setSelectedBudget}
-        wishlistCount={wishlistIds.length}
-        onOpenWishlist={() => setIsWishlistOpen(true)}
         onOpenRegistration={() => setIsRegistrationOpen(true)}
         isRegistered={Boolean(registration)}
         participantCode={registration?.participantCode}
         snowEnabled={snowEnabled}
-        onToggleSnow={handleToggleSnow}
-        onApplySearchScroll={() => scrollToElement("gift-grid")}
-      />
-
-      <CategoryStrip
-        activeCategory={activeCategory}
-        activeSection={activeSection}
-        onSelectCategory={handleSelectCategory}
-        onJumpToSection={handleJumpToSection}
+        onToggleSnow={() => writeStorageRaw(SNOW_KEY, String(!snowEnabled))}
+        onJumpTo={jumpTo}
       />
 
       <main className="flex-1">
         <HeroDrawSimulator
+          registration={registration}
           onOpenRegistration={() => setIsRegistrationOpen(true)}
-          onExploreGifts={() => scrollToElement("gift-grid")}
-          registeredCodename={registration?.codename}
+          onJumpToChat={() => jumpTo("santa-hub")}
         />
 
-        <GiftExperienceGrid
-          items={filteredItems}
-          wishlistIds={wishlistIds}
-          onToggleWishlist={toggleWishlist}
-          onSelectItem={setSelectedItem}
-          hasActiveFilters={hasActiveFilters}
-          onResetFilters={resetAllFilters}
-          activeFilterSummary={activeFilterSummary}
+        <SecretSantaHub
+          registration={registration}
+          mySantaMessages={mySantaMessages}
+          myGifteeMessages={myGifteeMessages}
+          giftStatus={giftStatus}
+          onSendMySantaMessage={handleSendMySantaMessage}
+          onSendMyGifteeMessage={handleSendMyGifteeMessage}
+          onUpdateGiftStatus={(status) =>
+            writeStorageRaw(GIFT_STATUS_KEY, status)
+          }
+          onResetChats={handleResetChats}
+          onOpenRegistration={() => setIsRegistrationOpen(true)}
+          santaTyping={santaTyping}
+          gifteeTyping={gifteeTyping}
         />
 
-        <CampusHighlights />
-
-        <EventRulesTimeline
+        <DecorativeRules
           onOpenRegistration={() => setIsRegistrationOpen(true)}
         />
       </main>
 
       <Footer
         onOpenRegistration={() => setIsRegistrationOpen(true)}
-        onOpenWishlist={() => setIsWishlistOpen(true)}
+        onJumpTo={jumpTo}
       />
 
-      {/* Detail Modal */}
-      <DetailModal
-        item={selectedItem}
-        isSaved={selectedItem ? wishlistIds.includes(selectedItem.id) : false}
-        onClose={() => setSelectedItem(null)}
-        onToggleWishlist={toggleWishlist}
-      />
-
-      {/* Registration & Pass Modal */}
       <RegistrationModal
         isOpen={isRegistrationOpen}
         onClose={() => setIsRegistrationOpen(false)}
         existingRegistration={registration}
         onSaveRegistration={handleSaveRegistration}
         onResetRegistration={handleResetRegistration}
-      />
-
-      {/* Saved Hints / Wishlist Slide-over Drawer */}
-      <WishlistDrawer
-        isOpen={isWishlistOpen}
-        onClose={() => setIsWishlistOpen(false)}
-        savedItems={savedItems}
-        onRemoveItem={toggleWishlist}
-        onSelectItem={setSelectedItem}
-        onOpenRegistration={() => setIsRegistrationOpen(true)}
-        isRegistered={Boolean(registration)}
       />
     </div>
   );

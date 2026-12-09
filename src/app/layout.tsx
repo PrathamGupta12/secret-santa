@@ -16,9 +16,9 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Eulim Secret Santa 2026 | School of Sciences, CHRIST Delhi NCR",
+  title: "Eulim Secret Santa | CHRIST University Delhi NCR",
   description:
-    "Unwrap the Mystery at Eulim Science Club's Secret Santa & Holiday Gala 2026 — School of Sciences, CHRIST (Deemed to be University), Delhi NCR Campus.",
+    "Join Eulim Science Club's Secret Santa exchange — get matched, chat anonymously with your Secret Santa and your giftee, and celebrate Christmas together.",
 };
 
 export default function RootLayout({
@@ -31,7 +31,7 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${plusJakartaSans.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#FFFDF9] text-[#1E2420] antialiased selection:bg-[#C1121F]/15 selection:text-[#1B4332]">
+      <body className="min-h-full bg-white text-[#221D1E] antialiased selection:bg-[#C1121F]/15 selection:text-[#C1121F]">
         {children}
       </body>
     </html>

@@ -13,11 +13,11 @@ interface SnowflakeParticle {
   speedY: number;
   speedX: number;
   opacity: number;
+  tint: "red" | "blush" | "gold";
 }
 
 /**
- * Optional, lightweight canvas snowfall overlay that never blocks pointer events
- * or text readability and respects prefers-reduced-motion.
+ * Gentle, lightweight canvas snowfall matching the white & Santa-red theme.
  */
 export function SnowfallOverlay({ enabled }: SnowfallOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -43,14 +43,16 @@ export function SnowfallOverlay({ enabled }: SnowfallOverlayProps) {
     setSize();
     window.addEventListener("resize", setSize);
 
-    const count = Math.min(48, Math.floor(window.innerWidth / 28));
-    const flakes: SnowflakeParticle[] = Array.from({ length: count }, () => ({
+    const count = Math.min(44, Math.floor(window.innerWidth / 30));
+    const tints: SnowflakeParticle["tint"][] = ["blush", "blush", "red", "gold"];
+    const flakes: SnowflakeParticle[] = Array.from({ length: count }, (_, i) => ({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
-      radius: 1.5 + Math.random() * 2.5,
-      speedY: 0.45 + Math.random() * 0.85,
+      radius: 1.6 + Math.random() * 2.4,
+      speedY: 0.45 + Math.random() * 0.8,
       speedX: -0.25 + Math.random() * 0.5,
-      opacity: 0.25 + Math.random() * 0.35,
+      opacity: 0.22 + Math.random() * 0.28,
+      tint: tints[i % tints.length],
     }));
 
     const render = () => {
@@ -69,7 +71,13 @@ export function SnowfallOverlay({ enabled }: SnowfallOverlayProps) {
 
         ctx.beginPath();
         ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(2, 132, 199, ${flake.opacity * 0.55})`;
+        if (flake.tint === "red") {
+          ctx.fillStyle = `rgba(193, 18, 31, ${flake.opacity * 0.55})`;
+        } else if (flake.tint === "gold") {
+          ctx.fillStyle = `rgba(197, 155, 39, ${flake.opacity * 0.55})`;
+        } else {
+          ctx.fillStyle = `rgba(214, 40, 40, ${flake.opacity * 0.3})`;
+        }
         ctx.fill();
       }
 
