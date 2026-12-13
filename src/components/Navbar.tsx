@@ -72,9 +72,9 @@ export function Navbar({
           <button
             type="button"
             onClick={() => onJumpTo("santa-rules")}
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold text-[#221D1E] transition-colors hover:bg-[#FFF0F1] hover:text-[#C1121F]"
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold text-[#221D1E] transition-colors hover:bg-emerald-50 hover:text-emerald-800"
           >
-            <ScrollText className="h-3.5 w-3.5 text-[#C1121F]" />
+            <ScrollText className="h-3.5 w-3.5 text-emerald-700" />
             <span>Rules</span>
           </button>
         </nav>
@@ -103,7 +103,7 @@ export function Navbar({
             onClick={onOpenRegistration}
             className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all sm:px-5 sm:text-[13px] ${
               isRegistered
-                ? "border border-[#C1121F]/30 bg-[#FFF0F1] text-[#C1121F] hover:bg-[#FFE3E5]"
+                ? "border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
                 : "bg-[#C1121F] text-white shadow-sm hover:bg-[#9B0E18]"
             }`}
           >
@@ -113,7 +113,7 @@ export function Navbar({
                 <span className="tabular-nums">{participantCode}</span>
               </>
             ) : (
-              <span>Join Secret Santa</span>
+              <span>Student Login</span>
             )}
           </button>
         </div>
@@ -138,7 +138,7 @@ export function Navbar({
         <button
           type="button"
           onClick={() => onJumpTo("santa-rules")}
-          className="rounded-full px-3 py-1 text-xs font-semibold text-[#221D1E] hover:bg-[#FFF0F1] hover:text-[#C1121F]"
+          className="rounded-full px-3 py-1 text-xs font-semibold text-[#221D1E] hover:bg-emerald-50 hover:text-emerald-800"
         >
           Rules
         </button>

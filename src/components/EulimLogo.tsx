@@ -21,6 +21,19 @@ export function EulimLogo({ compact = false }: EulimLogoProps) {
           {/* Ornament Ring & Gold Cap */}
           <circle cx="24" cy="5.5" r="2.5" stroke="#C59B27" strokeWidth="2" />
           <rect x="19.5" y="8" width="9" height="4" rx="1.5" fill="#C59B27" />
+          {/* Evergreen Holly Sprig under Cap */}
+          <path
+            d="M19 12.5 C15 10.5, 11.5 12, 12 15 C14.5 16, 17.5 14.5, 19 12.5 Z"
+            fill="#166534"
+            stroke="#14532d"
+            strokeWidth="0.9"
+          />
+          <path
+            d="M29 12.5 C33 10.5, 36.5 12, 36 15 C33.5 16, 30.5 14.5, 29 12.5 Z"
+            fill="#14532d"
+            stroke="#14532d"
+            strokeWidth="0.9"
+          />
           {/* Santa Crimson Bauble */}
           <circle
             cx="24"

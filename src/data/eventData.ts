@@ -4,6 +4,42 @@ export interface SantaMatchProfile {
   vibeNote: string;
 }
 
+export interface AssignedGifteeMatch {
+  codename: string;
+  name: string;
+  className: string;
+  clues: string[];
+  bioHint: string;
+  cluesLocked: boolean;
+}
+
+export interface DrawStats {
+  total: number;
+  drawn: number;
+  remaining: number;
+}
+
+export interface VerifiedSantaSession {
+  regNo: string;
+  fullName: string;
+  firstName: string;
+  className: string;
+  myCodename: string;
+  clueTags: string[];
+  bioHint: string;
+  cluesLocked: boolean;
+  hasDrawn: boolean;
+  hasRevealed: boolean;
+  giftStatus: GiftStatus;
+  assignedGiftee: AssignedGifteeMatch;
+  mySantaMessages: ChatMessage[];
+  myGifteeMessages: ChatMessage[];
+  drawStats: DrawStats;
+}
+
+export const VERIFICATION_ERROR_MESSAGE =
+  "Student details not found in the Eulim Secret Santa roster. Please check your First Name and Registration No.";
+
 export interface SecretSantaRule {
   number: string;
   title: string;

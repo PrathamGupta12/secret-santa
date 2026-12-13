@@ -13,7 +13,9 @@
   --brand-crimson: #C1121F;
   --brand-crimson-bright: #D62828;
   --brand-crimson-hover: #9B0E18;
-  --brand-evergreen: #1B4332;
+  --brand-evergreen: #166534;
+  --brand-evergreen-dark: #14532d;
+  --brand-evergreen-soft: #ECFDF5;
   --brand-gold: #C59B27;
   --brand-gold-soft: #FBF4DC;
 
@@ -42,6 +44,8 @@
   --color-border-warm: var(--border-warm);
   --color-crimson: var(--brand-crimson);
   --color-crimson-hover: var(--brand-crimson-hover);
+  --color-evergreen: var(--brand-evergreen);
+  --color-evergreen-dark: var(--brand-evergreen-dark);
   --color-gold: var(--brand-gold);
   --color-muted: var(--ink-muted);
 

@@ -3,54 +3,146 @@
 import React, { useState } from "react";
 import confetti from "canvas-confetti";
 import { motion } from "framer-motion";
-import { Gift, MessageCircleHeart, RotateCw, Sparkles, Wand2 } from "lucide-react";
-import { SAMPLE_MATCHES, type SecretSantaRegistration } from "@/data/eventData";
+import {
+  Eye,
+  EyeOff,
+  Lock,
+  MessageCircleHeart,
+  RotateCw,
+  ShieldCheck,
+  Sparkles,
+  Wand2,
+} from "lucide-react";
+import {
+  SAMPLE_MATCHES,
+  type DrawStats,
+  type VerifiedSantaSession,
+} from "@/data/eventData";
+import { ChristmasSpinWheel } from "./ChristmasSpinWheel";
+import { DrawProgressBadge } from "./DrawProgressBadge";
 
 interface HeroDrawSimulatorProps {
-  registration: SecretSantaRegistration | null;
-  onOpenRegistration: () => void;
+  session: VerifiedSantaSession | null;
+  drawStats: DrawStats;
+  onOpenVerification: () => void;
   onJumpToChat: () => void;
 }
 
-/** Crisp red-and-white Christmas fairy lights SVG along the hero top edge */
+/** Crisp red-and-white Christmas fairy lights woven over an evergreen pine garland */
 function RedWhiteFairyLights() {
+  const garlandPath =
+    "M0 8 Q 75 24, 150 9 Q 225 24, 300 9 Q 375 24, 450 9 Q 525 24, 600 9 Q 675 24, 750 9 Q 825 24, 900 9 Q 975 24, 1050 9 Q 1125 24, 1200 9";
+  const wirePath =
+    "M0 10 Q 75 28, 150 11 Q 225 28, 300 11 Q 375 28, 450 11 Q 525 28, 600 11 Q 675 28, 750 11 Q 825 28, 900 11 Q 975 28, 1050 11 Q 1125 28, 1200 11";
+
+  // Pine needle clusters positioned along the 8 swags (0..1200)
+  const pineSprigs = Array.from({ length: 40 }, (_, i) => {
+    const x = 15 + i * 30;
+    const segIndex = Math.floor(x / 150);
+    const t = (x - segIndex * 150) / 150;
+    const y0 = segIndex === 0 ? 8 : 9;
+    const y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * 24 + t * t * 9;
+    return { x, y, tilt: i % 2 === 0 ? 1 : -1 };
+  });
+
+  // Holly leaf & red berry accents at the swag crests
+  const hollyClusters = [150, 300, 450, 600, 750, 900, 1050];
+
   const bulbs = [
-    { x: 45, y: 18, color: "#C1121F" },
-    { x: 120, y: 24, color: "#FFFFFF" },
-    { x: 195, y: 17, color: "#C59B27" },
-    { x: 270, y: 24, color: "#C1121F" },
-    { x: 345, y: 18, color: "#FFFFFF" },
-    { x: 420, y: 24, color: "#C1121F" },
-    { x: 495, y: 17, color: "#C59B27" },
-    { x: 570, y: 24, color: "#FFFFFF" },
-    { x: 645, y: 18, color: "#C1121F" },
-    { x: 720, y: 24, color: "#FFFFFF" },
-    { x: 795, y: 17, color: "#C59B27" },
-    { x: 870, y: 24, color: "#C1121F" },
-    { x: 945, y: 18, color: "#FFFFFF" },
-    { x: 1020, y: 24, color: "#C1121F" },
-    { x: 1095, y: 17, color: "#C59B27" },
-    { x: 1160, y: 23, color: "#FFFFFF" },
+    { x: 45, y: 24, color: "#C1121F" },
+    { x: 120, y: 22, color: "#FFFFFF" },
+    { x: 195, y: 24, color: "#166534" },
+    { x: 270, y: 22, color: "#C59B27" },
+    { x: 345, y: 24, color: "#C1121F" },
+    { x: 420, y: 22, color: "#FFFFFF" },
+    { x: 495, y: 24, color: "#166534" },
+    { x: 570, y: 22, color: "#C1121F" },
+    { x: 645, y: 24, color: "#C59B27" },
+    { x: 720, y: 22, color: "#FFFFFF" },
+    { x: 795, y: 24, color: "#166534" },
+    { x: 870, y: 22, color: "#C1121F" },
+    { x: 945, y: 24, color: "#FFFFFF" },
+    { x: 1020, y: 22, color: "#166534" },
+    { x: 1095, y: 24, color: "#C59B27" },
+    { x: 1160, y: 23, color: "#C1121F" },
   ];
 
   return (
     <svg
-      viewBox="0 0 1200 38"
+      viewBox="0 0 1200 42"
       fill="none"
       preserveAspectRatio="none"
-      className="pointer-events-none absolute left-0 right-0 top-0 h-9 w-full"
+      className="pointer-events-none absolute left-0 right-0 top-0 h-10 w-full sm:h-11"
       aria-hidden="true"
     >
+      {/* Evergreen Pine Garland Vine (behind lights) */}
       <path
-        d="M0 8 Q 75 28, 150 10 T 300 12 T 450 10 T 600 12 T 750 10 T 900 12 T 1050 10 T 1200 12"
+        d={garlandPath}
+        stroke="#166534"
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeOpacity="0.28"
+      />
+      <path
+        d={garlandPath}
+        stroke="#14532d"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeOpacity="0.7"
+      />
+
+      {/* Stylized Pine Needle Sprigs */}
+      {pineSprigs.map((sprig, idx) => (
+        <g
+          key={idx}
+          transform={`translate(${sprig.x}, ${sprig.y.toFixed(1)})`}
+          strokeLinecap="round"
+        >
+          <path
+            d={`M0 0 L${-6 * sprig.tilt} -6 M0 0 L${2 * sprig.tilt} -7 M0 0 L${7 * sprig.tilt} 6 M0 0 L${-3 * sprig.tilt} 7`}
+            stroke="#166534"
+            strokeWidth="1.5"
+            strokeOpacity="0.68"
+          />
+          <path
+            d={`M0 0 L${-8 * sprig.tilt} 3 M0 0 L${8 * sprig.tilt} -3`}
+            stroke="#14532d"
+            strokeWidth="1.25"
+            strokeOpacity="0.52"
+          />
+        </g>
+      ))}
+
+      {/* Small Holly Leaves & Red Berries */}
+      {hollyClusters.map((cx) => (
+        <g key={cx} transform={`translate(${cx}, 9)`}>
+          <path
+            d="M-1 0 C-7 -4, -12 -1, -10 4 C-5 5, -2 3, -1 0 Z"
+            fill="#166534"
+            fillOpacity="0.82"
+          />
+          <path
+            d="M1 0 C7 -4, 12 -1, 10 4 C5 5, 2 3, 1 0 Z"
+            fill="#14532d"
+            fillOpacity="0.82"
+          />
+          <circle cx="-2.2" cy="1.8" r="2" fill="#C1121F" fillOpacity="0.92" />
+          <circle cx="2.2" cy="1.8" r="2" fill="#D62828" fillOpacity="0.92" />
+          <circle cx="0" cy="-1.2" r="2.1" fill="#C1121F" fillOpacity="0.95" />
+        </g>
+      ))}
+
+      {/* Fairy-Light Wire & Bulbs (in front of garland) */}
+      <path
+        d={wirePath}
         stroke="#C1121F"
-        strokeWidth="1.5"
-        strokeOpacity="0.32"
+        strokeWidth="1.4"
+        strokeOpacity="0.34"
         fill="none"
       />
       {bulbs.map((bulb, idx) => (
         <g key={idx}>
-          <circle cx={bulb.x} cy={bulb.y} r="9" fill={bulb.color} opacity="0.16" />
+          <circle cx={bulb.x} cy={bulb.y} r="8.5" fill={bulb.color} opacity="0.16" />
           <rect
             x={bulb.x - 2}
             y={bulb.y - 7}
@@ -58,7 +150,7 @@ function RedWhiteFairyLights() {
             height="3"
             rx="1"
             fill="#9B0E18"
-            opacity="0.7"
+            opacity="0.72"
           />
           <ellipse
             cx={bulb.x}
@@ -100,26 +192,41 @@ function SantaHeroBadge() {
         strokeWidth="1.5"
       />
       <circle cx="39" cy="19" r="4.2" fill="#FFFFFF" stroke="#F2DCDC" strokeWidth="1.5" />
-      <circle cx="17" cy="31" r="2.1" fill="#C1121F" />
+      <path d="M13 28 C10 25, 13 22, 17 26 Z" fill="#166534" />
+      <path d="M17 26 C20 22, 23 25, 19 29 Z" fill="#14532d" />
+      <circle cx="17" cy="28" r="2" fill="#C1121F" />
     </svg>
   );
 }
 
 export function HeroDrawSimulator({
-  registration,
-  onOpenRegistration,
+  session,
+  drawStats,
+  onOpenVerification,
   onJumpToChat,
 }: HeroDrawSimulatorProps) {
   const [isSpinning, setIsSpinning] = useState(false);
   const [sampleIndex, setSampleIndex] = useState(0);
   const [hasSpun, setHasSpun] = useState(false);
+  const [revealName, setRevealName] = useState(false);
+  const [activeWheelForRegNo, setActiveWheelForRegNo] = useState<string | null>(
+    null
+  );
 
-  const displayedMatch = registration
-    ? registration.assignedGiftee
+  const showReplayWheel = Boolean(
+    session && session.hasDrawn && activeWheelForRegNo === session.regNo
+  );
+
+  const displayedMatch = session
+    ? {
+        codename: session.assignedGiftee.codename,
+        clues: session.assignedGiftee.clues,
+        vibeNote: session.assignedGiftee.bioHint,
+      }
     : SAMPLE_MATCHES[sampleIndex];
 
   const triggerSpin = () => {
-    if (isSpinning) return;
+    if (session || isSpinning) return;
     setIsSpinning(true);
 
     let ticks = 0;
@@ -137,7 +244,7 @@ export function HeroDrawSimulator({
             particleCount: 70,
             spread: 68,
             origin: { y: 0.52 },
-            colors: ["#C1121F", "#FFFFFF", "#D62828", "#C59B27"],
+            colors: ["#C1121F", "#FFFFFF", "#166534", "#C59B27"],
           });
         } catch {
           // Safe no-op
@@ -191,43 +298,52 @@ export function HeroDrawSimulator({
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={registration ? onJumpToChat : onOpenRegistration}
+                onClick={session ? onJumpToChat : onOpenVerification}
                 className="inline-flex items-center gap-2 rounded-full bg-[#C1121F] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#9B0E18] active:translate-y-0"
               >
-                {registration ? (
+                {session ? (
                   <>
                     <MessageCircleHeart className="h-4 w-4" />
                     <span>Open My Santa Chats</span>
                   </>
                 ) : (
                   <>
-                    <Gift className="h-4 w-4" />
-                    <span>Join Secret Santa</span>
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>Verify &amp; View My Match</span>
                   </>
                 )}
               </button>
 
-              {!registration && (
+              {!session && (
                 <button
                   type="button"
                   onClick={triggerSpin}
                   disabled={isSpinning}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#F2DCDC] bg-white px-6 py-3 text-sm font-semibold text-[#C1121F] transition-all hover:border-[#C1121F]/40 hover:bg-[#FFF7F7] disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/75 px-6 py-3 text-sm font-semibold text-emerald-800 transition-all hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-60"
                 >
                   <Wand2 className="h-4 w-4" />
                   <span>{isSpinning ? "Drawing..." : "Try Sample Draw"}</span>
                 </button>
               )}
 
-              {registration && (
+              {session && (
                 <button
                   type="button"
-                  onClick={onOpenRegistration}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#F2DCDC] bg-white px-5 py-3 text-sm font-semibold text-[#221D1E] transition-all hover:border-[#C1121F]/40 hover:text-[#C1121F]"
+                  onClick={onOpenVerification}
+                  className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/75 px-5 py-3 text-sm font-semibold text-emerald-800 transition-all hover:border-emerald-300 hover:bg-emerald-50"
                 >
-                  <span>View My Pass ({registration.myCodename})</span>
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>
+                    {session.hasDrawn
+                      ? `My Official Pass (${session.myCodename})`
+                      : "Pick My Mystery Card"}
+                  </span>
                 </button>
               )}
+            </div>
+
+            <div className="mt-5 max-w-xs">
+              <DrawProgressBadge stats={drawStats} />
             </div>
           </div>
 
@@ -248,79 +364,188 @@ export function HeroDrawSimulator({
             >
               {/* Festive Red Top Strip */}
               <div className="bg-[#C1121F] px-5 py-3 text-white">
-                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider">
+                <div className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider">
                   <span>
-                    {registration ? "Your Assigned Match" : "Santa Draw Capsule"}
+                    {session
+                      ? showReplayWheel
+                        ? "Replay Reveal Wheel"
+                        : session.hasDrawn
+                          ? "Your Official Match"
+                          : "Mystery Card Draw"
+                      : "Guest Demo Preview"}
                   </span>
-                  <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px]">
-                    {registration ? "Matched" : hasSpun ? "Sample" : "Preview"}
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] ${
+                      session
+                        ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "bg-white/20 text-white"
+                    }`}
+                  >
+                    {session ? (
+                      <>
+                        <Lock className="h-3 w-3 text-emerald-700" />
+                        <span>
+                          {session.hasDrawn
+                            ? "Permanently Locked"
+                            : "Ready to Pick"}
+                        </span>
+                      </>
+                    ) : hasSpun ? (
+                      "Sample"
+                    ) : (
+                      "Demo"
+                    )}
                   </span>
                 </div>
               </div>
 
               <div className="p-5">
-                <div className="flex items-center gap-3">
-                  <SantaHeroBadge />
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#665B5D]">
-                      {registration
-                        ? "You Are Secret Santa For"
-                        : "Sample Giftee Codename"}
-                    </p>
-                    <motion.h2
-                      key={displayedMatch.codename}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="font-display text-2xl font-extrabold text-[#C1121F]"
-                    >
-                      {displayedMatch.codename}
-                    </motion.h2>
-                  </div>
-                </div>
-
-                {/* Clue Tags */}
-                <div className="mt-4 rounded-xl border border-[#F2DCDC] bg-[#FFF9F9] p-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#665B5D]">
-                    Their Clues
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {displayedMatch.clues.map((clue) => (
-                      <span
-                        key={clue}
-                        className="rounded-full border border-[#F2DCDC] bg-white px-2.5 py-1 text-xs font-semibold text-[#C1121F]"
-                      >
-                        #{clue}
+                {session && !session.hasDrawn ? (
+                  <div className="flex flex-col items-center py-4 text-center">
+                    <div className="flex h-24 w-20 flex-col items-center justify-center rounded-2xl border-2 border-[#C59B27] bg-red-700 text-white shadow-md">
+                      <span className="font-display text-3xl font-extrabold text-[#FBF4DC]">
+                        ?
                       </span>
-                    ))}
+                      <span className="mt-1 text-[9px] font-bold uppercase tracking-widest text-white/85">
+                        Mystery
+                      </span>
+                    </div>
+                    <h2 className="mt-4 font-display text-lg font-extrabold text-[#221D1E]">
+                      Your Match Is Waiting!
+                    </h2>
+                    <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#665B5D]">
+                      Pick one of 6 face-down holiday cards to flip and reveal
+                      your permanently locked Secret Santa match.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={onOpenVerification}
+                      className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#C1121F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#9B0E18]"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      <span>Pick Your Mystery Santa Card</span>
+                    </button>
                   </div>
-                  <p className="mt-2.5 text-xs leading-relaxed text-[#665B5D]">
-                    &ldquo;{displayedMatch.vibeNote}&rdquo;
-                  </p>
-                </div>
-
-                {registration ? (
-                  <button
-                    type="button"
-                    onClick={onJumpToChat}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#C1121F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#9B0E18]"
-                  >
-                    <MessageCircleHeart className="h-4 w-4" />
-                    <span>Message {displayedMatch.codename}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={triggerSpin}
-                    disabled={isSpinning}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#221D1E] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#C1121F] disabled:opacity-60"
-                  >
-                    <RotateCw
-                      className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`}
+                ) : session && showReplayWheel ? (
+                  <div>
+                    <ChristmasSpinWheel
+                      key={`${session.regNo}-replay`}
+                      studentRegNo={session.regNo}
+                      myCodename={session.myCodename}
+                      assignedCodename={session.assignedGiftee.codename}
+                      isReplay
+                      autoStart
+                      onSpinStart={() => setActiveWheelForRegNo(session.regNo)}
+                      onSpinComplete={() => setActiveWheelForRegNo(null)}
                     />
-                    <span>
-                      {isSpinning ? "Shuffling..." : "Spin Sample Match"}
-                    </span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveWheelForRegNo(null)}
+                      className="mt-2.5 w-full text-center text-xs font-semibold text-[#665B5D] hover:text-[#C1121F] hover:underline"
+                    >
+                      Back to Locked Match Card
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3">
+                      <SantaHeroBadge />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#665B5D]">
+                          {session
+                            ? "You Are Secret Santa For"
+                            : "Sample Giftee Codename"}
+                        </p>
+                        <motion.h2
+                          key={displayedMatch.codename}
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="font-display text-2xl font-extrabold text-[#C1121F]"
+                        >
+                          {displayedMatch.codename}
+                        </motion.h2>
+                        {session && (
+                          <button
+                            type="button"
+                            onClick={() => setRevealName((v) => !v)}
+                            className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
+                          >
+                            {revealName ? (
+                              <>
+                                <EyeOff className="h-3 w-3" />
+                                <span>
+                                  {session.assignedGiftee.name}
+                                  {session.assignedGiftee.className
+                                    ? ` • ${session.assignedGiftee.className}`
+                                    : ""}
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="h-3 w-3" />
+                                <span>Reveal Recipient Name</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Clue Tags */}
+                    <div className="mt-4 rounded-xl border border-emerald-200/80 bg-emerald-50/35 p-3.5">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                        Their Clues
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {displayedMatch.clues.map((clue) => (
+                          <span
+                            key={clue}
+                            className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"
+                          >
+                            #{clue}
+                          </span>
+                        ))}
+                      </div>
+                      <p className="mt-2.5 text-xs leading-relaxed text-[#665B5D]">
+                        &ldquo;{displayedMatch.vibeNote}&rdquo;
+                      </p>
+                    </div>
+
+                    {session ? (
+                      <div className="mt-4 space-y-2">
+                        <button
+                          type="button"
+                          onClick={onJumpToChat}
+                          className="flex w-full items-center justify-center gap-2 rounded-full bg-[#C1121F] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#9B0E18]"
+                        >
+                          <MessageCircleHeart className="h-4 w-4" />
+                          <span>Message {displayedMatch.codename}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveWheelForRegNo(session.regNo)}
+                          className="flex w-full items-center justify-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/70 px-4 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-50"
+                        >
+                          <RotateCw className="h-3.5 w-3.5" />
+                          <span>Replay Reveal Animation</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={triggerSpin}
+                        disabled={isSpinning}
+                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-emerald-800 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-900 disabled:opacity-60"
+                      >
+                        <RotateCw
+                          className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`}
+                        />
+                        <span>
+                          {isSpinning ? "Shuffling..." : "Spin Sample Match"}
+                        </span>
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </motion.div>

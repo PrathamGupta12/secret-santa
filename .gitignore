@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local runtime secret santa state
+/.santa-data
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
