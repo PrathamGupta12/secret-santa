@@ -221,6 +221,7 @@ export async function buildVerifiedSession(
 
   const myProfile = state.profiles[student.regNo];
   const gifteeProfile = state.profiles[gifteeStudent.regNo];
+  const hasDrawn = Boolean(myProfile?.hasDrawn || myProfile?.hasRevealed);
 
   const mySantaThreadKey = getThreadKey(mySantaRegNo, student.regNo);
   const myGifteeThreadKey = getThreadKey(student.regNo, gifteeStudent.regNo);
@@ -236,10 +237,12 @@ export async function buildVerifiedSession(
 
   const gifteeWelcome: ChatMessage[] = [
     {
-      id: `welcome-giftee-${gifteeStudent.regNo}`,
+      id: `welcome-giftee-${hasDrawn ? gifteeStudent.regNo : "locked"}`,
       sender: "them",
-      text: `Hey Secret Santa! I'm ${gifteeStudent.codename} 🎁 Feel free to send me anonymous riddles or ask about gift preferences!`,
-      timestamp: "Locked Match",
+      text: hasDrawn
+        ? `Hey Secret Santa! I'm ${gifteeStudent.codename} 🎁 Feel free to send me anonymous riddles or ask about gift preferences!`
+        : "Complete your one-time Mystery Draw to unlock your private chat with your Secret Santee! 🎁",
+      timestamp: hasDrawn ? "Locked Match" : "Pending Draw",
     },
   ];
 
@@ -252,34 +255,45 @@ export async function buildVerifiedSession(
     clueTags: myProfile?.clueTags ?? [],
     bioHint: myProfile?.bioHint ?? "",
     cluesLocked: Boolean(myProfile?.cluesLocked),
-    hasDrawn: Boolean(myProfile?.hasDrawn || myProfile?.hasRevealed),
-    hasRevealed: Boolean(myProfile?.hasRevealed || myProfile?.hasDrawn),
+    hasDrawn,
+    hasRevealed: hasDrawn,
     giftStatus: myProfile?.giftStatus ?? "Picking Idea",
     drawStats: computeDrawStats(state),
-    assignedGiftee: {
-      codename: gifteeStudent.codename,
-      name: gifteeStudent.name,
-      className: gifteeStudent.className,
-      clues:
-        gifteeProfile?.cluesLocked && gifteeProfile.clueTags.length > 0
-          ? gifteeProfile.clueTags
-          : DEFAULT_CLUE_PLACEHOLDERS,
-      bioHint:
-        gifteeProfile?.cluesLocked && gifteeProfile.bioHint
-          ? gifteeProfile.bioHint
-          : "Your match hasn't added a custom bio yet — drop them an anonymous note in Santa Chat!",
-      cluesLocked: Boolean(gifteeProfile?.cluesLocked),
-    },
+    assignedGiftee: hasDrawn
+      ? {
+          codename: gifteeStudent.codename,
+          name: gifteeStudent.name,
+          className: gifteeStudent.className,
+          clues:
+            gifteeProfile?.cluesLocked && gifteeProfile.clueTags.length > 0
+              ? gifteeProfile.clueTags
+              : DEFAULT_CLUE_PLACEHOLDERS,
+          bioHint:
+            gifteeProfile?.cluesLocked && gifteeProfile.bioHint
+              ? gifteeProfile.bioHint
+              : "Your match hasn't added a custom bio yet — drop them an anonymous note in Santa Chat!",
+          cluesLocked: Boolean(gifteeProfile?.cluesLocked),
+        }
+      : {
+          codename: "Mystery Match",
+          name: "Hidden until draw",
+          className: "",
+          clues: DEFAULT_CLUE_PLACEHOLDERS,
+          bioHint: "Complete your one-time Mystery Draw to reveal your Secret Santee!",
+          cluesLocked: false,
+        },
     mySantaMessages: formatMessagesForViewer(
       state.threads[mySantaThreadKey],
       student.regNo,
       santaWelcome
     ),
-    myGifteeMessages: formatMessagesForViewer(
-      state.threads[myGifteeThreadKey],
-      student.regNo,
-      gifteeWelcome
-    ),
+    myGifteeMessages: hasDrawn
+      ? formatMessagesForViewer(
+          state.threads[myGifteeThreadKey],
+          student.regNo,
+          gifteeWelcome
+        )
+      : gifteeWelcome,
   };
 }
 
@@ -367,6 +381,12 @@ export async function appendThreadMessage(
   const state = await loadState();
   const cleanText = text.trim().slice(0, 400);
   if (!cleanText) {
+    return buildVerifiedSession(regNo);
+  }
+
+  const myProfile = state.profiles[regNo];
+  const hasDrawn = Boolean(myProfile?.hasDrawn || myProfile?.hasRevealed);
+  if (channel === "to-giftee" && !hasDrawn) {
     return buildVerifiedSession(regNo);
   }
 

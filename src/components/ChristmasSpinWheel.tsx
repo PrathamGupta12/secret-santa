@@ -3,34 +3,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
 import { Sparkles } from "lucide-react";
+import { ROSTER_CODENAMES } from "@/data/eventData";
 
 const SLICE_COUNT = 10;
 const SLICE_DEG = 360 / SLICE_COUNT; // 36 deg per slice
 const SPIN_DURATION_MS = 4500;
 const FULL_ROTATIONS = 6; // 6 full 360-degree spins (within 5-7 range)
-
-const DECOY_CODENAME_POOL = [
-  "Starry Elf",
-  "Jingle Panda",
-  "Frosty Fox",
-  "Cocoa Reindeer",
-  "Snowy Comet",
-  "Pinecone Robin",
-  "Velvet Snowman",
-  "Holly Badger",
-  "Tinsel Owl",
-  "Peppermint Lynx",
-  "Cinnamon Otter",
-  "Gingerbread Jay",
-  "Mistletoe Finch",
-  "Evergreen Stag",
-  "Sugarplum Seal",
-  "Cranberry Wren",
-  "Icicle Hedgehog",
-  "Nutmeg Sparrow",
-  "Chestnut Hare",
-  "Winterberry Swan",
-];
 
 /** Evaluates cubic-bezier(0.12, 0.85, 0.18, 1) y(x) for pointer tick timing */
 function evaluateSpinBezier(t: number): number {
@@ -81,9 +59,10 @@ function hashString(input: string): number {
 interface ChristmasSpinWheelProps {
   studentRegNo: string;
   myCodename: string;
-  assignedCodename: string;
+  assignedCodename: string | null;
   isReplay?: boolean;
   autoStart?: boolean;
+  onRequestDraw?: () => Promise<string | null>;
   onSpinStart: () => void;
   onSpinComplete: () => void;
 }
@@ -94,11 +73,20 @@ export function ChristmasSpinWheel({
   assignedCodename,
   isReplay = false,
   autoStart = false,
+  onRequestDraw,
   onSpinStart,
   onSpinComplete,
 }: ChristmasSpinWheelProps) {
+  const initialResolved =
+    assignedCodename && assignedCodename !== "Mystery Match"
+      ? assignedCodename
+      : null;
+  const [resolvedCodename, setResolvedCodename] = useState<string | null>(
+    initialResolved
+  );
   const [rotationDeg, setRotationDeg] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
+  const [isPreparing, setIsPreparing] = useState(false);
   const [hasLanded, setHasLanded] = useState(false);
   const [pointerKickDeg, setPointerKickDeg] = useState(0);
 
@@ -108,18 +96,23 @@ export function ChristmasSpinWheel({
   const kickTimeoutRef = useRef<number | null>(null);
   const autoStartedRef = useRef(false);
 
-  // Deterministic slice index & decoy population for this student
+  const activeTargetCodename =
+    resolvedCodename ??
+    (assignedCodename && assignedCodename !== "Mystery Match"
+      ? assignedCodename
+      : null);
+
+  // Deterministic slice index & real Eulim codename population for this student
   const { slices, targetIndex } = useMemo(() => {
-    const seed = hashString(`${studentRegNo}:${assignedCodename}`);
+    const seed = hashString(studentRegNo);
     const chosenTarget = seed % SLICE_COUNT;
 
-    const candidates = DECOY_CODENAME_POOL.filter(
-      (name) => name !== assignedCodename && name !== myCodename
+    const candidates = ROSTER_CODENAMES.filter(
+      (name) => name !== activeTargetCodename && name !== myCodename
     );
-    // Deterministic rotation through candidates
     const startOffset = seed % candidates.length;
     const decoys: string[] = [];
-    for (let i = 0; i < SLICE_COUNT - 1; i += 1) {
+    for (let i = 0; i < SLICE_COUNT; i += 1) {
       decoys.push(candidates[(startOffset + i) % candidates.length]);
     }
 
@@ -127,7 +120,7 @@ export function ChristmasSpinWheel({
     let dIdx = 0;
     for (let i = 0; i < SLICE_COUNT; i += 1) {
       if (i === chosenTarget) {
-        built.push(assignedCodename);
+        built.push(activeTargetCodename ?? decoys[SLICE_COUNT - 1]);
       } else {
         built.push(decoys[dIdx]);
         dIdx += 1;
@@ -135,7 +128,7 @@ export function ChristmasSpinWheel({
     }
 
     return { slices: built, targetIndex: chosenTarget };
-  }, [studentRegNo, myCodename, assignedCodename]);
+  }, [studentRegNo, myCodename, activeTargetCodename]);
 
   const clearTimers = useCallback(() => {
     if (rafRef.current !== null) {
@@ -154,12 +147,24 @@ export function ChristmasSpinWheel({
 
   useEffect(() => clearTimers, [clearTimers]);
 
-  const startSpin = useCallback(() => {
-    if (isSpinning) return;
+  const startSpin = useCallback(async () => {
+    if (isSpinning || isPreparing || hasLanded) return;
+
+    let finalCodename = activeTargetCodename;
+    if (!finalCodename && onRequestDraw) {
+      setIsPreparing(true);
+      onSpinStart();
+      finalCodename = await onRequestDraw();
+      setIsPreparing(false);
+      if (!finalCodename) return;
+      setResolvedCodename(finalCodename);
+    } else {
+      onSpinStart();
+    }
+
     clearTimers();
     setIsSpinning(true);
     setHasLanded(false);
-    onSpinStart();
 
     // Target slice center in degrees clockwise from 12 o'clock:
     const sliceCenterDeg = targetIndex * SLICE_DEG + SLICE_DEG / 2;
@@ -228,7 +233,18 @@ export function ChristmasSpinWheel({
         onSpinComplete();
       }, 950);
     }, SPIN_DURATION_MS + 60);
-  }, [isSpinning, clearTimers, onSpinStart, targetIndex, rotationDeg, onSpinComplete]);
+  }, [
+    isSpinning,
+    isPreparing,
+    hasLanded,
+    activeTargetCodename,
+    onRequestDraw,
+    onSpinStart,
+    clearTimers,
+    targetIndex,
+    rotationDeg,
+    onSpinComplete,
+  ]);
 
   useEffect(() => {
     if (autoStart && !autoStartedRef.current) {
@@ -327,7 +343,8 @@ export function ChristmasSpinWheel({
               const endDeg = startDeg + SLICE_DEG;
               const midDeg = startDeg + SLICE_DEG / 2;
               const isRed = idx % 2 === 0;
-              const fontSize = label.length >= 14 ? 8.3 : 9.4;
+              const fontSize =
+                label.length >= 15 ? 7.6 : label.length >= 13 ? 8.3 : 9.4;
 
               return (
                 <g key={`${idx}-${label}`}>
@@ -368,8 +385,8 @@ export function ChristmasSpinWheel({
         {/* Centered "Eulim Santa" Hub Button */}
         <button
           type="button"
-          onClick={startSpin}
-          disabled={isSpinning}
+          onClick={() => void startSpin()}
+          disabled={isSpinning || isPreparing || hasLanded}
           aria-label="Spin the Christmas wheel to reveal your match"
           className="group absolute z-10 flex h-[74px] w-[74px] flex-col items-center justify-center rounded-full border-[3px] border-[#C59B27] bg-white text-center shadow-md transition-transform hover:scale-105 active:scale-95 disabled:cursor-default disabled:hover:scale-100"
         >
@@ -379,7 +396,7 @@ export function ChristmasSpinWheel({
           <span className="font-display text-[11px] font-extrabold leading-tight text-[#166534]">
             Santa
           </span>
-          {!isSpinning && !hasLanded && (
+          {!isSpinning && !isPreparing && !hasLanded && (
             <span className="mt-0.5 text-[8px] font-bold uppercase tracking-wider text-[#C59B27]">
               Spin
             </span>
@@ -391,24 +408,28 @@ export function ChristmasSpinWheel({
       {hasLanded ? (
         <div className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-bold text-emerald-800">
           <Sparkles className="h-4 w-4 text-emerald-700" />
-          <span>Matched: {assignedCodename}!</span>
+          <span>Matched: {activeTargetCodename}!</span>
         </div>
       ) : (
         <button
           type="button"
-          onClick={startSpin}
-          disabled={isSpinning}
+          onClick={() => void startSpin()}
+          disabled={isSpinning || isPreparing}
           className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-[#C8102E] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#9B0E18] disabled:cursor-not-allowed disabled:opacity-75"
         >
-          <Sparkles className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`} />
+          <Sparkles
+            className={`h-4 w-4 ${isSpinning || isPreparing ? "animate-spin" : ""}`}
+          />
           <span>
-            {isSpinning
-              ? isReplay
-                ? "Replaying Your Reveal..."
-                : "Spinning for Your Locked Match..."
-              : isReplay
-                ? "Replay Reveal Spin"
-                : "Spin to Reveal My Match"}
+            {isPreparing
+              ? "Locking Your Random Draw..."
+              : isSpinning
+                ? isReplay
+                  ? "Replaying Your Reveal..."
+                  : "Spinning for Your Secret Santee..."
+                : isReplay
+                  ? "Replay Reveal Spin"
+                  : "Spin to Draw My Secret Santee"}
           </span>
         </button>
       )}

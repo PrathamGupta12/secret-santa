@@ -1,9 +1,3 @@
-export interface SantaMatchProfile {
-  codename: string;
-  clues: string[];
-  vibeNote: string;
-}
-
 export interface AssignedGifteeMatch {
   codename: string;
   name: string;
@@ -56,46 +50,31 @@ export interface ChatMessage {
 
 export type GiftStatus = "Picking Idea" | "Wrapped" | "Ready to Gift";
 
-export interface SecretSantaRegistration {
-  fullName: string;
-  campusEmail: string;
-  clueTags: string[];
-  participantCode: string;
-  myCodename: string;
-  assignedGiftee: SantaMatchProfile;
-}
-
-export const SAMPLE_MATCHES: SantaMatchProfile[] = [
-  {
-    codename: "Starry Elf",
-    clues: ["Fairy Lights", "Hot Cocoa", "Novels"],
-    vibeNote: "Loves warm cozy vibes and thoughtful handwritten notes!",
-  },
-  {
-    codename: "Jingle Panda",
-    clues: ["Soft Toys", "Chocolates", "Keychains"],
-    vibeNote: "Always happy with cute desk buddies and sweet treats.",
-  },
-  {
-    codename: "Frosty Fox",
-    clues: ["Diaries & Pens", "Coffee", "Cozy Socks"],
-    vibeNote: "Enjoys journaling, winter mornings, and warm drinks.",
-  },
-  {
-    codename: "Santa's Chai Buddy",
-    clues: ["Mugs", "Scented Candles", "Surprise Me"],
-    vibeNote: "Big fan of warm festive scents and fun surprises!",
-  },
-  {
-    codename: "Cocoa Reindeer",
-    clues: ["Cookies", "Desk Plants", "Stickers"],
-    vibeNote: "Loves little green plants and anything Christmas themed.",
-  },
-  {
-    codename: "Snowy Comet",
-    clues: ["Mystery Gift", "Gadgets", "Chocolates"],
-    vibeNote: "Loves riddles and unwrapping unexpected little trinkets!",
-  },
+export const ROSTER_CODENAMES: readonly string[] = [
+  "Snowy Comet",
+  "Cocoa Reindeer",
+  "Starry Elf",
+  "Candy Cane Moose",
+  "Chestnut Hare",
+  "Nutmeg Sparrow",
+  "Jingle Panda",
+  "Icicle Hedgehog",
+  "Pinecone Robin",
+  "Silver Pine Wolf",
+  "Cinnamon Otter",
+  "Gingerbread Jay",
+  "Fireside Dove",
+  "Winterberry Swan",
+  "Peppermint Lynx",
+  "Frosty Fox",
+  "Cranberry Wren",
+  "Bells Squirrel",
+  "Holly Badger",
+  "Sugarplum Seal",
+  "Garland Falcon",
+  "Evergreen Stag",
+  "Mistletoe Finch",
+  "Tinsel Owl",
 ];
 
 export const SUGGESTED_CLUE_TAGS: string[] = [
@@ -144,24 +123,6 @@ export const SANTA_RULES: SecretSantaRule[] = [
   },
 ];
 
-export const INITIAL_MY_SANTA_CHAT: ChatMessage[] = [
-  {
-    id: "santa-1",
-    sender: "them",
-    text: "Ho ho ho! I'm your Secret Santa this year 🎅 Checking in — are you more of a sweet-treats person or cozy-desk-stuff person?",
-    timestamp: "Just now",
-  },
-];
-
-export const INITIAL_MY_GIFTEE_CHAT: ChatMessage[] = [
-  {
-    id: "giftee-1",
-    sender: "them",
-    text: "Hey Secret Santa!! Excited to guess who you are 👀 Drop me a tiny clue if you want!",
-    timestamp: "Just now",
-  },
-];
-
 export const SANTA_QUICK_PROMPTS: string[] = [
   "Any tiny hint who you are? 👀",
   "I love warm Christmas surprises!",
@@ -174,18 +135,4 @@ export const GIFTEE_QUICK_PROMPTS: string[] = [
   "Do you have any snack allergies?",
   "Your gift is going to match your clues!",
   "Guess who I am — clue coming soon ✨",
-];
-
-export const SANTA_AUTO_REPLIES: string[] = [
-  "Hehe, no spoilers yet! Let's just say I know you from around campus 😉",
-  "Noted! Already hunting for something super festive that fits your clues 🎄",
-  "Ho ho ho! That helps a lot — get ready for a cozy Christmas unwrap ✨",
-  "You'll never guess who I am until the big reveal! Keep smiling 🎅",
-];
-
-export const GIFTEE_AUTO_REPLIES: string[] = [
-  "Omg thank you Secret Santa!! Now I'm even more curious 👀",
-  "No allergies at all — I love surprises! 🎁",
-  "Wait was that a hint?! Haha can't wait for the reveal!! 🎄",
-  "Aww that's so sweet of you, Santa! Merry Christmas in advance ✨",
 ];

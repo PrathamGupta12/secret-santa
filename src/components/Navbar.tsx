@@ -3,9 +3,10 @@
 import React from "react";
 import { MessageCircleHeart, ScrollText, Snowflake, Sparkles, Ticket } from "lucide-react";
 import { EulimLogo } from "./EulimLogo";
+import type { EntryMode } from "./RegistrationModal";
 
 interface NavbarProps {
-  onOpenRegistration: () => void;
+  onOpenEntry: (mode: EntryMode) => void;
   isRegistered: boolean;
   participantCode?: string;
   snowEnabled: boolean;
@@ -14,7 +15,7 @@ interface NavbarProps {
 }
 
 export function Navbar({
-  onOpenRegistration,
+  onOpenEntry,
   isRegistered,
   participantCode,
   snowEnabled,
@@ -98,24 +99,34 @@ export function Navbar({
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenRegistration}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all sm:px-5 sm:text-[13px] ${
-              isRegistered
-                ? "border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                : "bg-[#C1121F] text-white shadow-sm hover:bg-[#9B0E18]"
-            }`}
-          >
-            {isRegistered ? (
-              <>
-                <Ticket className="h-4 w-4" />
-                <span className="tabular-nums">{participantCode}</span>
-              </>
-            ) : (
-              <span>Student Login</span>
-            )}
-          </button>
+          {isRegistered ? (
+            <button
+              type="button"
+              onClick={() => onOpenEntry("login")}
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 transition-all hover:bg-emerald-100 sm:px-5 sm:text-[13px]"
+            >
+              <Ticket className="h-4 w-4" />
+              <span className="tabular-nums">{participantCode}</span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onOpenEntry("login")}
+                className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50/80 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition-all hover:bg-emerald-100 sm:px-4 sm:text-[13px]"
+              >
+                Login
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenEntry("register")}
+                className="inline-flex items-center rounded-full bg-[#C1121F] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#9B0E18] sm:px-4 sm:text-[13px]"
+              >
+                <span className="sm:hidden">Draw</span>
+                <span className="hidden sm:inline">First-Time Draw</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

@@ -1,9 +1,11 @@
 import React from "react";
 import { MapPin } from "lucide-react";
 import { EulimLogo } from "./EulimLogo";
+import type { EntryMode } from "./RegistrationModal";
 
 interface FooterProps {
-  onOpenRegistration: () => void;
+  isAuthenticated: boolean;
+  onOpenEntry: (mode: EntryMode) => void;
   onJumpTo: (id: string) => void;
 }
 
@@ -59,7 +61,11 @@ function FooterPineBorder() {
   );
 }
 
-export function Footer({ onOpenRegistration, onJumpTo }: FooterProps) {
+export function Footer({
+  isAuthenticated,
+  onOpenEntry,
+  onJumpTo,
+}: FooterProps) {
   return (
     <footer className="border-t border-[#F2DCDC] bg-white py-10">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -102,10 +108,10 @@ export function Footer({ onOpenRegistration, onJumpTo }: FooterProps) {
             </button>
             <button
               type="button"
-              onClick={onOpenRegistration}
+              onClick={() => onOpenEntry(isAuthenticated ? "login" : "register")}
               className="rounded-full bg-[#C1121F] px-5 py-2 text-white transition-colors hover:bg-[#9B0E18]"
             >
-              Student Login / Pass
+              {isAuthenticated ? "My Official Pass" : "First-Time Draw / Login"}
             </button>
           </div>
         </div>

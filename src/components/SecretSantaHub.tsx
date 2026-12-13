@@ -4,19 +4,17 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   Gift,
+  Lock,
   MessageCircleHeart,
   Plus,
-  RotateCcw,
   Send,
   ShieldCheck,
   Sparkles,
   UserCheck,
+  UserPlus,
 } from "lucide-react";
 import {
-  GIFTEE_AUTO_REPLIES,
   GIFTEE_QUICK_PROMPTS,
-  SAMPLE_MATCHES,
-  SANTA_AUTO_REPLIES,
   SANTA_QUICK_PROMPTS,
   SUGGESTED_CLUE_TAGS,
   type ChatMessage,
@@ -25,6 +23,7 @@ import {
   type VerifiedSantaSession,
 } from "@/data/eventData";
 import { DrawProgressBadge } from "./DrawProgressBadge";
+import type { EntryMode } from "./RegistrationModal";
 
 interface SecretSantaHubProps {
   session: VerifiedSantaSession | null;
@@ -39,10 +38,7 @@ interface SecretSantaHubProps {
     clueTags: string[],
     bioHint: string
   ) => Promise<{ ok: true } | { ok: false; error: string }>;
-  onResetDemoChats: () => void;
-  onOpenVerification: () => void;
-  santaTyping: boolean;
-  gifteeTyping: boolean;
+  onOpenEntry: (mode: EntryMode) => void;
 }
 
 const GIFT_STATUSES: GiftStatus[] = ["Picking Idea", "Wrapped", "Ready to Gift"];
@@ -57,10 +53,7 @@ export function SecretSantaHub({
   onSendMyGifteeMessage,
   onUpdateGiftStatus,
   onSaveCluesOnce,
-  onResetDemoChats,
-  onOpenVerification,
-  santaTyping,
-  gifteeTyping,
+  onOpenEntry,
 }: SecretSantaHubProps) {
   const [santaInput, setSantaInput] = useState("");
   const [gifteeInput, setGifteeInput] = useState("");
@@ -84,39 +77,14 @@ export function SecretSantaHub({
       top: santaScrollRef.current.scrollHeight,
       behavior: "smooth",
     });
-  }, [mySantaMessages, santaTyping]);
+  }, [mySantaMessages]);
 
   useEffect(() => {
     gifteeScrollRef.current?.scrollTo({
       top: gifteeScrollRef.current.scrollHeight,
       behavior: "smooth",
     });
-  }, [myGifteeMessages, gifteeTyping]);
-
-  const activeGiftee = session
-    ? session.hasDrawn
-      ? {
-          codename: session.assignedGiftee.codename,
-          clues: session.assignedGiftee.clues,
-          bioHint: session.assignedGiftee.bioHint,
-        }
-      : {
-          codename: "Mystery Match",
-          clues: ["Pick Card to Reveal"],
-          bioHint:
-            "Flip one of the 6 mystery cards in the verification modal to reveal your assigned match!",
-        }
-    : {
-        codename: SAMPLE_MATCHES[0].codename,
-        clues: SAMPLE_MATCHES[0].clues,
-        bioHint: SAMPLE_MATCHES[0].vibeNote,
-      };
-
-  const myClues =
-    session && session.cluesLocked && session.clueTags.length > 0
-      ? session.clueTags
-      : ["Coffee & Cocoa", "Chocolates", "Surprise Me"];
-  const myCodename = session?.myCodename ?? "Guest Elf";
+  }, [myGifteeMessages]);
 
   const toggleDraftTag = (tag: string) => {
     setDraftTags((prev) => {
@@ -168,6 +136,116 @@ export function SecretSantaHub({
     setGifteeInput("");
   };
 
+  // Locked state before verifying and completing the 1-time draw
+  if (!session || !session.hasDrawn) {
+    return (
+      <section
+        id="santa-hub"
+        className="mx-auto max-w-6xl scroll-mt-24 px-4 py-8 sm:px-6 lg:px-8"
+      >
+        <div
+          className="overflow-hidden rounded-3xl border border-[#F2DCDC] bg-white p-6 sm:p-8"
+          style={{ boxShadow: "var(--shadow-elevated)" }}
+        >
+          <div className="flex flex-col justify-between gap-4 border-b border-[#F2DCDC] pb-6 sm:flex-row sm:items-end">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2DCDC] bg-[#FFF0F1] px-3 py-1 text-xs font-semibold text-[#C1121F]">
+                <Lock className="h-3.5 w-3.5" />
+                Anonymous Secret Santa Lounge
+              </span>
+              <h2 className="mt-2.5 font-display text-2xl font-extrabold tracking-tight text-[#221D1E] sm:text-3xl">
+                Private Two-Way Santa Chats
+              </h2>
+              <p className="mt-1 max-w-2xl text-sm text-[#665B5D]">
+                {session
+                  ? `Hi ${session.firstName}! Complete your one-time Mystery Draw first to reveal your Secret Santee and unlock both private chats.`
+                  : "Sign in or register for your first-time draw above to unlock real-time anonymous chats with both your Secret Santa and your assigned Secret Santee."}
+              </p>
+            </div>
+            <DrawProgressBadge stats={drawStats} />
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="rounded-2xl border border-[#F2DCDC] bg-[#FFFDFD] p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C1121F] text-lg text-white">
+                  🎅
+                </div>
+                <div>
+                  <h3 className="font-display text-base font-bold text-[#221D1E]">
+                    Chat with Your Secret Santa
+                  </h3>
+                  <p className="text-xs text-[#665B5D]">
+                    Share 3 gift clues, drop hints, and tease riddles safely
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-emerald-200 bg-[#FBFDFC] p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-800 text-white">
+                  <Gift className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-display text-base font-bold text-[#221D1E]">
+                    Chat with Your Secret Santee
+                  </h3>
+                  <p className="text-xs text-[#665B5D]">
+                    View their clues, ask preferences, and track your gift prep
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {session ? (
+              <button
+                type="button"
+                onClick={() => onOpenEntry("register")}
+                className="inline-flex items-center gap-2 rounded-full bg-[#C1121F] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#9B0E18]"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>Complete My Mystery Draw</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenEntry("register")}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#C1121F] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#9B0E18]"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  <span>First-Time Draw (Register)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenEntry("login")}
+                  className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/80 px-6 py-3 text-sm font-semibold text-emerald-800 transition-colors hover:bg-emerald-50"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>Returning Login</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const activeGiftee = {
+    codename: session.assignedGiftee.codename,
+    clues: session.assignedGiftee.clues,
+    bioHint: session.assignedGiftee.bioHint,
+  };
+
+  const myClues =
+    session.cluesLocked && session.clueTags.length > 0
+      ? session.clueTags
+      : [];
+
   return (
     <section
       id="santa-hub"
@@ -190,31 +268,7 @@ export function SecretSantaHub({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {!session && (
-            <>
-              <button
-                type="button"
-                onClick={onOpenVerification}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#C1121F] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#9B0E18]"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Verify Student Login</span>
-              </button>
-              <button
-                type="button"
-                onClick={onResetDemoChats}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#F2DCDC] bg-white px-3.5 py-2 text-xs font-semibold text-[#665B5D] transition-colors hover:bg-[#FFF7F7] hover:text-[#C1121F]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Reset Demo</span>
-              </button>
-            </>
-          )}
-          {session && (
-            <div className="flex flex-wrap items-center gap-2">
-              <DrawProgressBadge stats={drawStats} />
-            </div>
-          )}
+          <DrawProgressBadge stats={drawStats} />
         </div>
       </div>
 
@@ -224,27 +278,19 @@ export function SecretSantaHub({
           <UserCheck className="h-4 w-4 text-emerald-700" />
           <span className="text-[#665B5D]">
             Your Secret Name:{" "}
-            <strong className="font-bold text-[#221D1E]">{myCodename}</strong>
+            <strong className="font-bold text-[#221D1E]">
+              {session.myCodename}
+            </strong>
           </span>
-          {session ? (
-            <>
-              <span className="rounded-full bg-[#C1121F] px-2.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
-                {session.regNo}
-              </span>
-              <span className="text-[#665B5D]">({session.fullName})</span>
-            </>
-          ) : (
-            <span className="rounded-full border border-[#F2DCDC] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#C1121F]">
-              Guest Demo Preview
-            </span>
-          )}
+          <span className="rounded-full bg-[#C1121F] px-2.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
+            {session.regNo}
+          </span>
+          <span className="text-[#665B5D]">({session.fullName})</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-medium text-[#665B5D]">
-            {session ? "Your shared clues:" : "Sample clues:"}
-          </span>
-          {session && !session.cluesLocked ? (
+          <span className="font-medium text-[#665B5D]">Your shared clues:</span>
+          {!session.cluesLocked ? (
             <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
               Set your 3 clues below
             </span>
@@ -262,7 +308,7 @@ export function SecretSantaHub({
       </div>
 
       {/* One-Time Clue Tags & Bio/Hint Setup for Logged-In Students */}
-      {session && !session.cluesLocked && (
+      {!session.cluesLocked && (
         <form
           onSubmit={handleSaveClues}
           className="mb-6 rounded-3xl border border-emerald-200 bg-emerald-50/45 p-5 sm:p-6"
@@ -281,7 +327,7 @@ export function SecretSantaHub({
                 in their match card and chat panel.
               </p>
             </div>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-emerald-800 tabular-nums border border-emerald-200">
+            <span className="rounded-full border border-emerald-200 bg-white px-3 py-1 text-xs font-bold text-emerald-800 tabular-nums">
               {draftTags.length}/3 selected
             </span>
           </div>
@@ -391,7 +437,7 @@ export function SecretSantaHub({
 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
               <span className="h-2 w-2 rounded-full bg-emerald-600" />
-              Online
+              Live
             </span>
           </div>
 
@@ -424,13 +470,6 @@ export function SecretSantaHub({
                 </div>
               );
             })}
-
-            {santaTyping && (
-              <div className="flex items-center gap-2 text-xs font-medium text-[#C1121F]">
-                <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#C1121F]" />
-                <span>Your Secret Santa is typing...</span>
-              </div>
-            )}
           </div>
 
           {/* Quick Prompt Chips */}
@@ -579,13 +618,6 @@ export function SecretSantaHub({
                 </div>
               );
             })}
-
-            {gifteeTyping && (
-              <div className="flex items-center gap-2 text-xs font-medium text-emerald-800">
-                <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-emerald-600" />
-                <span>{activeGiftee.codename} is typing...</span>
-              </div>
-            )}
           </div>
 
           {/* Quick Prompt Chips */}
@@ -630,5 +662,3 @@ export function SecretSantaHub({
     </section>
   );
 }
-
-export { SANTA_AUTO_REPLIES, GIFTEE_AUTO_REPLIES };

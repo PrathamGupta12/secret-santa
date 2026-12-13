@@ -1,11 +1,14 @@
 "use client";
 
 import React from "react";
-import { EyeOff, Gift, MessageCircleHeart, Sparkles } from "lucide-react";
+import { EyeOff, Gift, MessageCircleHeart, ShieldCheck, Sparkles } from "lucide-react";
 import { SANTA_RULES } from "@/data/eventData";
+import type { EntryMode } from "./RegistrationModal";
 
 interface DecorativeRulesProps {
-  onOpenRegistration: () => void;
+  isAuthenticated: boolean;
+  hasDrawn: boolean;
+  onOpenEntry: (mode: EntryMode) => void;
 }
 
 const RULE_ICONS = {
@@ -158,7 +161,11 @@ function PineBranchDivider() {
   );
 }
 
-export function DecorativeRules({ onOpenRegistration }: DecorativeRulesProps) {
+export function DecorativeRules({
+  isAuthenticated,
+  hasDrawn,
+  onOpenEntry,
+}: DecorativeRulesProps) {
   return (
     <section
       id="santa-rules"
@@ -249,16 +256,45 @@ export function DecorativeRules({ onOpenRegistration }: DecorativeRulesProps) {
             {/* Festive Scroll Footer CTA */}
             <div className="mt-8 flex flex-col items-center justify-center gap-3 text-center">
               <p className="text-xs font-medium text-[#665B5D]">
-                Ready to verify your registration number and unlock your match?
+                {isAuthenticated && hasDrawn
+                  ? "Your match is locked! Open your Official Pass or head back to Santa Chat."
+                  : "Ready to verify your registration number and draw your Secret Santee?"}
               </p>
-              <button
-                type="button"
-                onClick={onOpenRegistration}
-                className="inline-flex items-center gap-2 rounded-full bg-[#C1121F] px-7 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#9B0E18]"
-              >
-                <Gift className="h-4 w-4" />
-                <span>Verify Student &amp; View Match</span>
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenEntry(hasDrawn ? "login" : "register")}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#C1121F] px-7 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#9B0E18]"
+                  >
+                    <Gift className="h-4 w-4" />
+                    <span>
+                      {hasDrawn
+                        ? "View My Official Pass"
+                        : "Start My Mystery Draw"}
+                    </span>
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onOpenEntry("register")}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#C1121F] px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#9B0E18]"
+                    >
+                      <Gift className="h-4 w-4" />
+                      <span>First-Time Draw</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenEntry("login")}
+                      className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50/80 px-6 py-3 text-sm font-semibold text-emerald-800 transition-all hover:bg-emerald-50"
+                    >
+                      <ShieldCheck className="h-4 w-4" />
+                      <span>Returning Login</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
